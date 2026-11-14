@@ -33,6 +33,12 @@ const nextConfig = {
         destination: `/blog/${slug}`,
         permanent: true,
       })),
+      // Donations live at /support; catch the names people type or share.
+      ...['/donation', '/donations', '/donate', '/sadaqah', '/sadaqa', '/give'].map((source) => ({
+        source,
+        destination: '/support',
+        permanent: false,
+      })),
     ];
   },
   async headers() {
