@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PATH } from '@/lib/salahPath';
 import { GoToSalah } from './GoToSalah';
 
@@ -24,7 +25,7 @@ export default function SharePage() {
   return (
     <main className="min-h-screen grid place-items-center p-10 text-center">
       <GoToSalah />
-      <a href="/salah?src=share" className="text-primary text-lg underline underline-offset-4">Understand every word of your salah →</a>
+      <Link href="/salah?src=share" className="text-primary text-lg underline underline-offset-4">Understand every word of your salah →</Link>
     </main>
   );
 }

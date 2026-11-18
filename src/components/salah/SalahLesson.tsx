@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSalahProgress } from './useSalahProgress';
-import { PathOffer, type Offer } from './PathOffer';
+import { OfferStrip, PathOffer, type Offer } from './PathOffer';
 import { RemindCard } from './RemindCard';
 import { unpack } from '@/lib/wire';
 import { track } from '@/lib/track';
@@ -170,7 +170,9 @@ export function SalahLesson({ day }: { day: number }) {
         Meanings are simplified for learners and may contain errors. Check anything important with a qualified teacher.
       </p>
 
-      {(step.kind === 'done' || discussOpen) && (
+      {/* The day's discussion shows for learners with all 30 days, or when opened from the lounge.
+          In the free week the end of a lesson stays on the next step. */}
+      {(discussOpen || (step.kind === 'done' && data.access)) && (
         <section id="discuss" className="mt-14">
           <h2 className="font-heading text-[24px] mb-1" style={{ color: 'var(--color-ivory)' }}>Talk about day {day}</h2>
           <p className="text-[15px] text-text-tertiary mb-4">Ask about a word, or share what clicked for you.</p>
@@ -215,6 +217,7 @@ function Done({ day, pct, score, quizLen, offer }: { day: number; pct: number; s
         </div>
       )}
       {day < 30 && !(day === 7 && offer) && <RemindCard day={day} />}
+      {day < 7 && offer && <OfferStrip offer={offer} quiet returnTo={`/salah/${day}`} />}
       {day === 7 && offer && (
         <button onClick={share} className="mt-6 text-sm underline underline-offset-4" style={{ color: '#A09F9B' }}>Share Al-Fatiha with a friend</button>
       )}

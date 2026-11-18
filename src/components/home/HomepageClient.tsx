@@ -7,7 +7,6 @@ import { EmailSignup } from '@/components/ui/EmailSignup';
 import { useEffect, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { RootBloom } from './RootBloom';
-import { SupportPrompt } from '@/components/support/SupportPrompt';
 import { TOTAL_ROOTS, TOTAL_AYAHS, TOTAL_WORD_TOKENS, fmt } from '@/lib/corpusStats';
 
 // ── Scroll-reveal via IntersectionObserver ──────────────────────────
@@ -79,6 +78,25 @@ const SAMPLE_ROOTS = [
   { root: '\u0623 \u0645 \u0646', meaning: 'to believe',    freq: 879  },
   { root: '\u062c \u0639 \u0644', meaning: 'to make',       freq: 346  },
   { root: '\u0631 \u062d \u0645', meaning: 'to have mercy', freq: 339  },
+];
+
+// ── The salah path in three steps (figures from src/data/salahPath.json) ──
+const PATH_STEPS = [
+  {
+    tag: 'Days 1 to 7 · free',
+    title: 'All of Al-Fatiha',
+    body: 'Three roots a day. On day 7 you read Al-Fatiha and understand every word. No account needed.',
+  },
+  {
+    tag: 'Days 8 to 30 · $29 once',
+    title: 'The short surahs you pray with',
+    body: 'Al-Ikhlas, Al-Falaq, An-Nas and eight more, line by line, until you know every root word in your salah.',
+  },
+  {
+    tag: 'Yours for life',
+    title: 'One payment, no subscription',
+    body: 'A full refund within 14 days if it isn’t for you. If you can’t afford it, email us and we’ll give you a place.',
+  },
 ];
 
 // ── Latin → Arabic-Indic digit conversion ────────────────────────────
@@ -167,7 +185,7 @@ const ALL_FEATURES = [
       </svg>
     ),
     title: 'Quran Reader',
-    body: 'Read every ayah with word-by-word translation, root analysis, and audio recitation by world-class Qaaris.',
+    body: 'Read every ayah with word-by-word translation, root analysis, and recitation by Mishary Alafasy.',
     cta: 'Open Quran',
     Ornament: QuranOrnament,
   },
@@ -246,7 +264,6 @@ export function HomepageClient() {
             { href: '/learn/path',  label: 'Learn'  },
             ...(QIRAT_UNLOCKED ? [{ href: '/learn/qirat', label: 'Qirat' }] : []),
             { href: '/gift',        label: 'Gift'   },
-            { href: '/support',     label: 'Sadaqah' },
           ].map((l) => (
             <Link
               key={l.href}
@@ -262,15 +279,15 @@ export function HomepageClient() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {/* Mobile-visible Support entry (the nav links are hidden on mobile) */}
+          {/* Mobile-visible Gift entry (the nav links are hidden on mobile) */}
           <Link
-            href="/support"
-            aria-label="Support QuRoots"
+            href="/gift"
+            aria-label="Gift the salah path"
             className="sm:hidden flex items-center justify-center w-9 h-9 rounded-xl"
             style={{ background: 'rgba(212,162,70,0.12)', color: '#D4A246', border: '1px solid rgba(212,162,70,0.25)' }}
           >
             <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 11.25v8.25a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 1 0 9.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1 1 14.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
             </svg>
           </Link>
           <Link
@@ -302,18 +319,18 @@ export function HomepageClient() {
               className="font-heading leading-[1.06] mb-6"
               style={{ fontSize: 'clamp(2.4rem, 5.2vw, 4.1rem)', color: '#F0E8D8' }}
             >
-              Three letters.<br />
-              <span style={{ color: '#D4A246' }}>A whole family of Quranic words.</span>
+              Understand every word<br />
+              <span style={{ color: '#D4A246' }}>you say in salah.</span>
             </h1>
             <p className="text-base sm:text-lg leading-relaxed mb-4 max-w-xl mx-auto lg:mx-0" style={{ color: '#B5B2AC' }}>
-              Every Arabic word grows from a root. Learn the root{' '}
-              <span className="font-arabic text-xl" style={{ color: '#D4A246' }} dir="rtl">ع ل م</span>{' '}
-              and you can recognise <em>knowledge</em>, <em>scholar</em>, <em>teacher</em> and <em>All-Knowing</em>:
-              854 times across the Quran.
+              Al-Fatiha and the short surahs you pray with grow from 110 Arabic roots.
+              Learn two or three a day, and in 30 days you know what you are saying, word by word.
             </p>
             <p className="text-sm leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0" style={{ color: '#9A9893' }}>
-              Start with your prayer: Al-Fatiha and the short surahs you recite grow from 110 roots.
-              Learn two or three a day, and in 30 days you understand every word. The first week is free.
+              Every Arabic word grows from a root. Learn the root{' '}
+              <span className="font-arabic text-lg inline-block whitespace-nowrap" style={{ color: '#D4A246' }} dir="rtl" lang="ar">ع ل م</span>{' '}
+              and you can recognise <em>knowledge</em>, <em>scholar</em>, <em>teacher</em> and <em>All-Knowing</em>:
+              854 times across the Quran.
             </p>
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mb-6">
               <Link
@@ -321,7 +338,7 @@ export function HomepageClient() {
                 className="flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-bold transition-all duration-200 hover:scale-105 active:scale-95"
                 style={{ background: 'linear-gradient(135deg, #D4A246, #C89535)', color: '#0E0D0C', boxShadow: '0 4px 24px rgba(212,162,70,0.3)' }}
               >
-                Understand your salah in 30 days
+                Start day 1, free
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                 </svg>
@@ -334,8 +351,9 @@ export function HomepageClient() {
                 Try five roots
               </Link>
             </div>
-            <p className="text-xs" style={{ color: '#6E6B66' }}>
-              Day 1 takes a few minutes. No account needed.
+            <p className="text-xs leading-relaxed max-w-xl mx-auto lg:mx-0" style={{ color: '#8A8783' }}>
+              Days 1 to 7, all of Al-Fatiha, are free with no account needed. The rest is $29 once,
+              with a full refund within 14 days.
             </p>
           </div>
           <div className="relative">
@@ -345,11 +363,62 @@ export function HomepageClient() {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          COMMUNITY — live social proof strip
+          HOW THE SALAH PATH WORKS — what is free, what is paid, the price
       ══════════════════════════════════════════════════════ */}
+      <section className="px-5 py-20 max-w-5xl mx-auto" data-reveal-group>
+        <div className="text-center mb-12">
+          <p className="reveal text-[11px] uppercase tracking-[0.25em] font-bold mb-3" style={{ color: '#D4A246', '--reveal-delay': '0s' } as React.CSSProperties}>
+            How it works
+          </p>
+          <h2 className="reveal font-heading text-3xl sm:text-4xl mb-3" style={{ color: '#F0E8D8', letterSpacing: '-0.02em', '--reveal-delay': '0.08s' } as React.CSSProperties}>
+            30 days, a few minutes each
+          </h2>
+          <p className="reveal text-base max-w-xl mx-auto" style={{ color: '#8A8783', '--reveal-delay': '0.14s' } as React.CSSProperties}>
+            Each root is shown in the words you already say in prayer, then you check yourself and read the lines it opens.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-5 mb-10">
+          {PATH_STEPS.map((s, i) => (
+            <div
+              key={s.tag}
+              className="reveal rounded-2xl p-6"
+              style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${i === 1 ? 'rgba(212,162,70,0.3)' : 'rgba(255,255,255,0.07)'}`, '--reveal-delay': `${i * 0.1}s` } as React.CSSProperties}
+            >
+              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] mb-3" style={{ color: '#D4A246' }}>{s.tag}</p>
+              <h3 className="font-semibold text-lg mb-2" style={{ color: '#EDEDEC' }}>{s.title}</h3>
+              <p className="text-sm leading-relaxed" style={{ color: '#9A9893' }}>{s.body}</p>
+            </div>
+          ))}
+        </div>
+        <div className="text-center">
+          <Link href="/salah" className="btn-primary inline-block px-8">See the 30 days</Link>
+        </div>
+      </section>
 
       {/* ══════════════════════════════════════════════════════
-          FEATURES
+          GIVE IT — gifts for family, places for a class or masjid
+      ══════════════════════════════════════════════════════ */}
+      <section className="px-5 pb-20 max-w-5xl mx-auto" data-reveal-group>
+        <div className="reveal grid sm:grid-cols-2 gap-5" style={{ '--reveal-delay': '0s' } as React.CSSProperties}>
+          <Link href="/gift" className="rounded-2xl p-6 transition-colors hover:bg-white/[0.04]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(212,162,70,0.2)' }}>
+            <h3 className="font-heading text-2xl mb-2" style={{ color: '#F0E8D8' }}>Give it to someone you love</h3>
+            <p className="text-sm leading-relaxed mb-4" style={{ color: '#9A9893' }}>
+              A parent, a child, a friend who has just started praying. You get a personal link to send, and all 30 days are theirs for life.
+            </p>
+            <span className="text-sm font-semibold" style={{ color: '#D4A246' }}>Gift the path · $29 →</span>
+          </Link>
+          <Link href="/gift" className="rounded-2xl p-6 transition-colors hover:bg-white/[0.04]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <h3 className="font-heading text-2xl mb-2" style={{ color: '#F0E8D8' }}>For a class or a masjid</h3>
+            <p className="text-sm leading-relaxed mb-4" style={{ color: '#9A9893' }}>
+              Places for a weekend school class or a Ramadan programme on one invoice, or sponsor a free place for someone who can&rsquo;t afford it.
+            </p>
+            <span className="text-sm font-semibold" style={{ color: '#D4A246' }}>See how →</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          ALSO FREE — the reader and the roots explorer
       ══════════════════════════════════════════════════════ */}
       <section className="px-5 py-20 max-w-5xl mx-auto" data-reveal-group>
         <div className="text-center mb-12" data-reveal-group>
@@ -357,16 +426,16 @@ export function HomepageClient() {
             className="reveal text-[11px] uppercase tracking-[0.25em] font-bold mb-3"
             style={{ color: '#D4A246', '--reveal-delay': '0s' } as React.CSSProperties}
           >
-            What you can do
+            Also free
           </p>
           <h2
             className="reveal font-heading text-3xl sm:text-4xl mb-3"
             style={{ color: '#F0E8D8', letterSpacing: '-0.02em', '--reveal-delay': '0.08s' } as React.CSSProperties}
           >
-            Everything you need to understand the Quran
+            Read and explore the whole Quran
           </h2>
-          <p className="reveal text-[#636260] text-base max-w-xl mx-auto" style={{ '--reveal-delay': '0.14s' } as React.CSSProperties}>
-            Three complete tools, one platform. No app to download.
+          <p className="reveal text-[#8A8783] text-base max-w-xl mx-auto" style={{ '--reveal-delay': '0.14s' } as React.CSSProperties}>
+            No account and no app needed.
           </p>
         </div>
 
@@ -632,15 +701,6 @@ export function HomepageClient() {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          SUPPORT — quiet nudge before the final CTA
-      ══════════════════════════════════════════════════════ */}
-      <section className="px-5 pb-4 max-w-2xl mx-auto w-full" data-reveal-group>
-        <div className="reveal" style={{ '--reveal-delay': '0s' } as React.CSSProperties}>
-          <SupportPrompt />
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════
           FOOTER CTA
       ══════════════════════════════════════════════════════ */}
       <section className="px-5 py-24 text-center" data-reveal-group>
@@ -660,10 +720,11 @@ export function HomepageClient() {
               className="font-heading text-3xl sm:text-4xl mb-4"
               style={{ color: '#F0E8D8', letterSpacing: '-0.02em' }}
             >
-              Start your Quranic journey today
+              Start with Al-Fatiha
             </h2>
-            <p className="text-base mb-8 max-w-md mx-auto" style={{ color: '#636260' }}>
-              Start with Al-Fatiha. The first week is free, with nothing to download and no account needed.
+            <p className="text-base mb-8 max-w-md mx-auto" style={{ color: '#8A8783' }}>
+              The first week is free, with nothing to download and no account needed.
+              If you want the other 23 days, they are $29 once.
             </p>
             <Link
               href="/salah"

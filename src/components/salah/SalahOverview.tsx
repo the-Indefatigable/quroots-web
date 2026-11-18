@@ -1,62 +1,54 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useSalahProgress, type Overview } from './useSalahProgress';
-import { PathOffer } from './PathOffer';
+import { OfferStrip, PathOffer } from './PathOffer';
 import { track } from '@/lib/track';
 
 const GOLD = '#D4A246';
 
-export function SalahOverview() {
+/**
+ * /salah. The page renders on the server from `initial` (day titles and the offer, never a paid
+ * day's content), so the promise, the price and the 30 days are there before any script runs.
+ * The browser then adds this learner's progress and whether they already have all 30 days.
+ */
+export function SalahOverview({ initial }: { initial: Overview }) {
   const { done } = useSalahProgress();
-  const params = useSearchParams();
-  const [data, setData] = useState<Overview | null>(null);
+  const [data, setData] = useState<Overview>(initial);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { track('path_view'); }, []);
 
   useEffect(() => {
-    fetch('/api/salah').then((r) => r.json()).then(setData).catch(() => setError('Could not load the path. Please refresh.'));
-  }, [params]);
+    fetch('/api/salah').then((r) => r.json()).then(setData).catch(() => setError('Could not check your progress. Please refresh.'));
+  }, []);
 
   const last = done.length ? Math.max(...done) : 0;
-  const pct = data && last ? data.days.find((d) => d.day === last)?.pctSalah ?? 0 : 0;
-  const next = data?.days.find((d) => !done.includes(d.day));
+  const pct = last ? data.days.find((d) => d.day === last)?.pctSalah ?? 0 : 0;
+  const next = data.days.find((d) => !done.includes(d.day));
   const fresh = done.length === 0;
 
   return (
     <div className="max-w-3xl mx-auto px-5 py-12">
-      {params.get('reminders') && (
-        <div className="mb-8 p-4 rounded-xl border text-[15px]" style={params.get('reminders') === 'on'
-          ? { borderColor: 'rgba(16,185,129,.3)', background: 'rgba(16,185,129,.07)', color: '#CFE9DD' }
-          : { borderColor: 'rgba(255,255,255,.12)', background: 'rgba(255,255,255,.03)', color: '#B5B2AC' }}>
-          {params.get('reminders') === 'on'
-            ? 'Reminders are on. We’ll email you when your next day is ready, never more than once a day.'
-            : 'That confirmation link has expired. Finish a day and ask for reminders again.'}
-        </div>
-      )}
-      {params.get('purchase') === 'cancelled' && (
-        <div className="mb-8 p-4 rounded-xl border text-[15px]" style={{ borderColor: 'rgba(255,255,255,.12)', background: 'rgba(255,255,255,.03)', color: '#B5B2AC' }}>
-          No payment was taken. Your free days are all still here.
-        </div>
-      )}
+      {/* Only the notices read the query string, so only they wait for the browser. */}
+      <Suspense fallback={null}><Notices /></Suspense>
 
       <p className="font-arabic text-3xl mb-3" style={{ color: GOLD }} dir="rtl" lang="ar">إِيَّاكَ نَعْبُدُ</p>
       <h1 className="font-heading leading-[1.06] mb-5" style={{ fontSize: 'clamp(2.2rem, 5vw, 3.4rem)', color: '#F0E8D8' }}>
         Understand every word of your salah.
       </h1>
       <p className="text-lg leading-relaxed mb-2" style={{ color: '#B5B2AC' }}>
-        Al-Fatiha and the short surahs you pray with grow from {data?.totals.roots ?? 110} Arabic roots. Learn two or three a day,
+        Al-Fatiha and the short surahs you pray with grow from {data.totals.roots} Arabic roots. Learn two or three a day,
         and in 30 days you understand what you say five times a day.
       </p>
       <p className="text-sm mb-10" style={{ color: '#9A9893' }}>
-        A few minutes a day. The first week, all of Al-Fatiha, is free{data?.access ? '' : ', with no account needed'}.
+        A few minutes a day. The first week, all of Al-Fatiha, is free{data.access ? '' : ', with no account needed'}.
       </p>
 
       {/* progress */}
-      <div className="rounded-2xl p-6 mb-10" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(212,162,70,.18)' }}>
+      <div className="rounded-2xl p-6 mb-6" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(212,162,70,.18)' }}>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-3">
           <div>
             <p className="text-sm" style={{ color: '#9A9893' }}>{fresh ? 'The root words of your salah you understand' : 'You understand'}</p>
@@ -71,19 +63,21 @@ export function SalahOverview() {
         <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,.08)' }}>
           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: `linear-gradient(90deg, #C89535, ${GOLD})` }} />
         </div>
-        {data?.access && <p className="text-[13px] mt-3" style={{ color: '#34D399' }}>All 30 days are unlocked for you.</p>}
+        {data.access && <p className="text-[13px] mt-3" style={{ color: '#34D399' }}>All 30 days are unlocked for you.</p>}
       </div>
+
+      {!data.access && <div className="mb-10"><OfferStrip offer={data.offer} /></div>}
 
       {error && <p className="mb-6 text-sm" style={{ color: '#F87171' }}>{error}</p>}
 
       {/* the 30 days */}
       <ol className="relative">
-        {(data?.days ?? []).map((d) => {
+        {data.days.map((d) => {
           const isDone = done.includes(d.day), milestone = d.day === 7 || d.day === 30;
           const lines = d.lineCount === 1 ? '1 new line' : d.lineCount ? `${d.lineCount} new lines` : '';
           return (
             <li key={d.day}>
-              {d.day === 8 && data && !data.access && (
+              {d.day === 8 && !data.access && (
                 <div className="my-8"><PathOffer offer={data.offer} variant="path" pct={pct || undefined} /></div>
               )}
               <Link href={`/salah/${d.day}`} className="flex items-center gap-4 py-3.5 px-3 rounded-xl transition-colors hover:bg-white/[0.03]">
@@ -105,6 +99,35 @@ export function SalahOverview() {
           );
         })}
       </ol>
+
+      <p className="mt-10 text-[13px] leading-relaxed" style={{ color: '#8F8C86' }}>
+        Every root, and how often it appears, comes from the Quranic Arabic Corpus. The English meanings are simplified for
+        learners and may contain errors. <Link href="/sources" className="underline underline-offset-2">Where the words come from</Link>.
+      </p>
     </div>
+  );
+}
+
+/** Messages after a reminder confirmation link or a cancelled checkout. */
+function Notices() {
+  const params = useSearchParams();
+  const reminders = params.get('reminders');
+  return (
+    <>
+      {reminders && (
+        <div className="mb-8 p-4 rounded-xl border text-[15px]" style={reminders === 'on'
+          ? { borderColor: 'rgba(16,185,129,.3)', background: 'rgba(16,185,129,.07)', color: '#CFE9DD' }
+          : { borderColor: 'rgba(255,255,255,.12)', background: 'rgba(255,255,255,.03)', color: '#B5B2AC' }}>
+          {reminders === 'on'
+            ? 'Reminders are on. We’ll email you when your next day is ready, never more than once a day.'
+            : 'That confirmation link has expired. Finish a day and ask for reminders again.'}
+        </div>
+      )}
+      {params.get('purchase') === 'cancelled' && (
+        <div className="mb-8 p-4 rounded-xl border text-[15px]" style={{ borderColor: 'rgba(255,255,255,.12)', background: 'rgba(255,255,255,.03)', color: '#B5B2AC' }}>
+          No payment was taken. Your free days are all still here.
+        </div>
+      )}
+    </>
   );
 }

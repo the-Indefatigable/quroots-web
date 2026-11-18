@@ -44,7 +44,8 @@ export function PathWelcome() {
     return () => { stop = true; };
   }, [params]);
 
-  const nextDay = Math.max(8, ...done.map((d) => d + 1).filter((d) => d <= 30));
+  // The first day not yet finished: day 8 after the free week, or earlier for someone who bought before finishing it.
+  const nextDay = Array.from({ length: 30 }, (_, i) => i + 1).find((d) => !done.includes(d)) ?? 30;
 
   return (
     <div className="max-w-xl mx-auto px-5 py-16 text-center">

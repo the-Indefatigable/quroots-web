@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PathList } from '@/components/ramadan/PathPieces';
+import { SalahPathCard } from '@/components/salah/SalahPathCard';
 import { JUZ_AMMA, TARAWEEH, nightTitle } from '@/lib/ramadanPaths';
 
 const last = TARAWEEH.nights[TARAWEEH.nights.length - 1];
@@ -28,9 +29,12 @@ export default function RamadanPage() {
         items={TARAWEEH.nights.map((n) => ({ n: n.night, title: nightTitle(n), sub: `${n.roots.length} roots · ${n.pctJuz}% of tonight's juz · ${n.pctQuran}% of the Quran`, pct: n.pctQuran }))}
       />
 
-      <div className="mt-14 rounded-2xl p-6" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(212,162,70,.18)' }}>
+      <SalahPathCard className="mt-14" title="Understand your own salah too"
+        body="Taraweeh follows the imam. The salah path is about what you say yourself: Al-Fatiha and the short surahs you pray with, line by line, in 30 days. The first 7 days are free; the rest is $29 once, with a full refund within 14 days." />
+
+      <div className="mt-6 rounded-2xl p-6" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(212,162,70,.18)' }}>
         <p className="text-[12px] font-semibold uppercase tracking-[0.16em]" style={{ color: '#D4A246' }}>Also free</p>
-        <h2 className="font-heading text-2xl mt-2 mb-2" style={{ color: '#F0E8D8' }}>The surahs you pray with: Juz &apos;Amma in 30 days</h2>
+        <h2 className="font-heading text-2xl mt-2 mb-2" style={{ color: '#F0E8D8' }}>Juz &apos;Amma in 30 days</h2>
         <p className="mb-4" style={{ color: '#B5B2AC' }}>
           {JUZ_AMMA.roots} roots, most common first, until you follow {JUZ_AMMA.days[JUZ_AMMA.days.length - 1].pctJuzAmma}% of the root words in An-Naba to An-Nas.
         </p>

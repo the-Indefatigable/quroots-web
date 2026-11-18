@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { startPathCheckout } from './useSalahProgress';
 
@@ -93,14 +94,60 @@ export function PathOffer({ offer, variant, pct, returnTo = '/salah', day }: { o
       </div>
 
       <p className="mt-5 text-[14px] leading-relaxed" style={{ color: SOFT }}>
-        Buying it for someone else? <a href="/gift" className="underline underline-offset-2" style={{ color: GOLD }}>Give it as a gift</a>.
+        Buying it for someone else? <Link href="/gift" className="underline underline-offset-2" style={{ color: GOLD }}>Give it as a gift</Link>.
+        For a class, a halaqa or a masjid, email <a href="mailto:salam@quroots.com?subject=Places%20on%20the%20salah%20path" className="underline underline-offset-2" style={{ color: GOLD }}>salam@quroots.com</a> and we&rsquo;ll arrange several places on one invoice.
       </p>
       <p className="mt-2 text-[14px] leading-relaxed" style={{ color: SOFT }}>
         Can&rsquo;t afford it right now? Email <a href="mailto:salam@quroots.com?subject=A%20free%20place%20on%20the%20salah%20path" className="underline underline-offset-2" style={{ color: GOLD }}>salam@quroots.com</a> and we&rsquo;ll give you a place for free. No questions asked.
       </p>
       <p className="mt-4 pt-4 text-[13px] leading-relaxed" style={{ color: QUIET, borderTop: '1px solid rgba(255,255,255,.07)' }}>
+        The roots and word counts come from the Quranic Arabic Corpus; <Link href="/sources" className="underline underline-offset-2">see our sources</Link>.
         Built by Mohammad Alam, a Muslim software developer in Canada, so that every Muslim can understand what they say in salah.
       </p>
     </section>
+  );
+}
+
+/**
+ * The offer in two lines, for places before the end of the free week: the top of /salah and the
+ * end of days 1 to 6. Same price, same checkout, same refund as the full offer.
+ */
+export function OfferStrip({ offer, returnTo = '/salah', quiet = false }: { offer: Offer; returnTo?: string; quiet?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const price = `$${Math.round(offer.priceCents / 100)}`;
+  const buy = async () => {
+    setBusy(true); setError(null);
+    const err = await startPathCheckout(returnTo);
+    if (err) { setError(err); setBusy(false); }
+  };
+
+  if (quiet) {
+    return (
+      <p className="mt-8 text-[14px] leading-relaxed" style={{ color: QUIET }}>
+        Already know you want all 30 days?{' '}
+        <button onClick={buy} disabled={busy} className="underline underline-offset-2 disabled:opacity-70" style={{ color: GOLD }}>
+          {busy ? 'Opening secure checkout…' : `Get them now: ${price} once, 14-day full refund`}
+        </button>
+        {error && <span className="block mt-2" role="alert" style={{ color: '#F87171' }}>{error}</span>}
+      </p>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl p-5" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.08)' }}>
+      <p className="text-[15px] leading-relaxed mb-4" style={{ color: SOFT }}>
+        <b style={{ color: IVORY }}>Days 1 to 7 are free.</b> Days 8 to 30, the {offer.paidSurahs.length} other short surahs you pray with,
+        are <b style={{ color: IVORY }}>{price} USD once</b>. No subscription, and a full refund within 14 days if it isn&rsquo;t for you.
+      </p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button onClick={buy} disabled={busy} className="rounded-xl px-5 font-semibold text-[15px] disabled:opacity-70"
+          style={{ minHeight: 44, background: 'transparent', color: GOLD, border: `1.5px solid ${GOLD}` }}>
+          {busy ? 'Opening secure checkout…' : `Get all 30 days · ${price}`}
+        </button>
+        <Link href="/gift" className="text-[14px] underline underline-offset-2" style={{ color: SOFT }}>Give it as a gift</Link>
+      </div>
+      {error && <p className="mt-3 text-sm" role="alert" style={{ color: '#F87171' }}>{error}</p>}
+    </div>
   );
 }

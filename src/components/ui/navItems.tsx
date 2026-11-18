@@ -27,21 +27,22 @@ export const primaryNav: NavLink[] = [
   { href: '/gift',      label: 'Gift',       icon: GiftIcon },
 ];
 
-/** Everything else, one tap away under "More". Giving comes first: it keeps QuRoots running. */
+/**
+ * Everything else, one tap away under "More": the Quran-study pages first, then giving, then the
+ * rest. Leaderboard and Badges live as tabs inside Community.
+ */
 export const moreNav: NavLink[] = [
   { href: '/ramadan',      label: 'Taraweeh nights', icon: MoonIcon, badge: 'New' },
   { href: '/juz-amma',     label: "Juz 'Amma path", icon: BookIcon, badge: 'New' },
-  { href: '/gift',         label: 'Gift the path',  icon: GiftIcon },
-  { href: '/support',      label: 'Give sadaqah',   icon: HeartIcon },
-  { href: '/community',    label: 'Community',      icon: ChatIcon },
   { href: '/learn/path',   label: 'Arabic course',  icon: LearnIcon },
   { href: '/daily',        label: 'Daily Ayah',     icon: SparkleIcon },
+  { href: '/gift',         label: 'Gift the path',  icon: GiftIcon },
+  { href: '/support',      label: 'Give sadaqah',   icon: HeartIcon },
+  { href: '/blog',         label: 'Blog',           icon: BlogIcon },
+  { href: '/community',    label: 'Community',      icon: ChatIcon },
+  ...(QIRAT_UNLOCKED ? [{ href: '/learn/qirat', label: 'Learn Qirat', icon: QiratIcon, badge: 'New' }] : []),
   { href: '/verbs',        label: 'Daily Verbs',    icon: VerbsIcon },
   { href: '/words',        label: 'Everyday Words', icon: WordsIcon },
-  ...(QIRAT_UNLOCKED ? [{ href: '/learn/qirat', label: 'Learn Qirat', icon: QiratIcon, badge: 'New' }] : []),
-  { href: '/leaderboard',  label: 'Leaderboard',    icon: TrophyIcon },
-  { href: '/achievements', label: 'Badges',         icon: BadgeIcon },
-  { href: '/blog',         label: 'Blog',           icon: BlogIcon },
   { href: '/admin/feedback', label: 'Feedback',     icon: InboxIcon, requiresAdmin: true },
   { href: '/admin',        label: 'Admin',          icon: AdminIcon, requiresAdmin: true },
 ];

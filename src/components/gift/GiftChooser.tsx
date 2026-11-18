@@ -59,6 +59,20 @@ export function GiftChooser() {
             style={{ minHeight: 54, background: 'transparent', color: GOLD, border: `2px solid ${GOLD}` }}>{busy === 'sponsor' ? 'Opening secure checkout…' : 'Sponsor a place · $29'}</button>
         </section>
       </div>
+
+      <section className="mt-5 rounded-3xl p-6" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.1)' }}>
+        <h2 className="font-heading text-2xl mb-2" style={{ color: IVORY }}>For a class, a masjid or your family</h2>
+        <p className="text-[15px] leading-relaxed mb-5 max-w-2xl" style={{ color: SOFT }}>
+          Places for several people at once: a weekend school class, a youth halaqa, a masjid&rsquo;s Ramadan programme, or everyone at home.
+          Email us how many places you need. We&rsquo;ll send one invoice, then a personal link for each person, so nobody has to pay separately.
+        </p>
+        <a href="mailto:salam@quroots.com?subject=Several%20places%20on%20the%20salah%20path" className="inline-flex items-center rounded-2xl px-5 font-semibold text-[15px]"
+          style={{ minHeight: 48, color: GOLD, border: `1.5px solid ${GOLD}` }}>Email salam@quroots.com</a>
+        <p className="mt-4 text-[13px] leading-relaxed" style={{ color: QUIET }}>
+          Teachers: the first 7 days are free for everyone, so a class can try it before anyone pays.
+        </p>
+      </section>
+
       {error && <p className="mt-4 text-sm" role="alert" style={{ color: '#F87171' }}>{error}</p>}
       <p className="mt-6 text-[13px]" style={{ color: QUIET }}>Secure checkout by Stripe · Apple Pay, Google Pay or card · no account needed. An unused gift can be refunded within 14 days.</p>
     </div>

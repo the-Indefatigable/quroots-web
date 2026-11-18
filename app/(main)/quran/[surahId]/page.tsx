@@ -4,6 +4,8 @@ import { surahs, ayahs, translationEntries, translations, quranWords } from '@/d
 import { eq, and, asc } from 'drizzle-orm';
 import Link from 'next/link';
 import { SurahReaderClient } from '@/components/quran/SurahReaderClient';
+import { SalahPathCard } from '@/components/salah/SalahPathCard';
+import { PATH } from '@/lib/salahPath';
 import type { WordData } from '@/components/quran/WordPopover';
 
 interface Props {
@@ -268,6 +270,9 @@ export default async function SurahPage({ params }: Props) {
             <p className="text-sm mt-1" style={{ color: '#8F8D88' }}>
               {surah.versesCount} Ayahs
             </p>
+            <Link href="/salah" className="inline-block text-[13px] mt-2 py-1 underline-offset-4 hover:underline" style={{ color: '#D4A246' }}>
+              Understand your salah in 30 days →
+            </Link>
           </div>
 
           {nextSurah ? (
@@ -318,6 +323,17 @@ export default async function SurahPage({ params }: Props) {
         surahArabicName={surah.arabicName}
         hasWords={hasWords}
       />
+
+      {/* The salah path, for readers who want to understand what they recite in prayer */}
+      {surahNumber === 1 ? (
+        <SalahPathCard className="mt-16" title="Learn every word of Al-Fatiha, free"
+          body="Al-Fatiha is the free first week of the salah path: three roots a day until you understand every word. After that, the short surahs you pray with are $29 once, with a full refund within 14 days." />
+      ) : PATH.surahs.some((s) => s.number === surahNumber) ? (
+        <SalahPathCard className="mt-16" title={`Learn every word of ${surah.englishName}`}
+          body={`${surah.englishName} is one of the surahs the salah path teaches line by line, root by root, after Al-Fatiha. The first 7 days are free; the rest is $29 once, with a full refund within 14 days.`} />
+      ) : (
+        <SalahPathCard className="mt-16" />
+      )}
 
       {/* Bottom navigation */}
       <div

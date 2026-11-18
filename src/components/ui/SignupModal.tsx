@@ -28,8 +28,8 @@ export function SignupModal() {
 
   useEffect(() => {
     if (isLoading || user) return; // signed-in users never see it
-    // Never interrupt a lesson or the salah path; the path asks at the right moment itself.
-    if (pathname?.startsWith('/lesson') || pathname?.startsWith('/quiz/') || pathname?.startsWith('/salah') || pathname === '/quiz') return;
+    // Never interrupt a lesson, the salah path or someone choosing a gift; those pages ask at the right moment themselves.
+    if (pathname?.startsWith('/lesson') || pathname?.startsWith('/quiz/') || pathname?.startsWith('/salah') || pathname?.startsWith('/gift') || pathname === '/quiz') return;
     try {
       if (localStorage.getItem(SEEN_KEY) === today()) return; // already shown today
     } catch { /* ignore */ }
