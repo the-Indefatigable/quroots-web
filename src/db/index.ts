@@ -12,7 +12,10 @@ const connectionString = process.env.DATABASE_URL;
 const isBuildTime = !connectionString;
 
 const client = postgres(connectionString ?? 'postgres://build:build@localhost:5432/build', {
-  max: isBuildTime ? 1 : 18,
+  // Each Vercel function instance keeps its own pool, and many instances run at
+  // once. A big pool per instance used up Supabase's pooler connections and made
+  // pages time out (ECHECKOUTTIMEOUT). A small pool per instance is enough.
+  max: isBuildTime ? 1 : 3,
   idle_timeout: 30,
   connect_timeout: 10,
   max_lifetime: 60 * 10,
