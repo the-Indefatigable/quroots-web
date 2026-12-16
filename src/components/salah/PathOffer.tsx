@@ -125,9 +125,9 @@ export function OfferStrip({ offer, returnTo = '/salah', quiet = false }: { offe
   if (quiet) {
     return (
       <p className="mt-8 text-[14px] leading-relaxed" style={{ color: QUIET }}>
-        Already know you want all 30 days?{' '}
+        Already know you want the full path?{' '}
         <button onClick={buy} disabled={busy} className="underline underline-offset-2 disabled:opacity-70" style={{ color: GOLD }}>
-          {busy ? 'Opening secure checkout…' : `Get them now: ${price} once, 14-day full refund`}
+          {busy ? 'Opening secure checkout…' : `Unlock days 8 to 30 now: ${price} once, 14-day full refund`}
         </button>
         {error && <span className="block mt-2" role="alert" style={{ color: '#F87171' }}>{error}</span>}
       </p>
@@ -143,7 +143,7 @@ export function OfferStrip({ offer, returnTo = '/salah', quiet = false }: { offe
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <button onClick={buy} disabled={busy} className="rounded-xl px-5 font-semibold text-[15px] disabled:opacity-70"
           style={{ minHeight: 44, background: 'transparent', color: GOLD, border: `1.5px solid ${GOLD}` }}>
-          {busy ? 'Opening secure checkout…' : `Get all 30 days · ${price}`}
+          {busy ? 'Opening secure checkout…' : `Unlock days 8 to 30 · ${price}`}
         </button>
         <Link href="/gift" className="text-[14px] underline underline-offset-2" style={{ color: SOFT }}>Give it as a gift</Link>
       </div>
