@@ -13,6 +13,9 @@ interface Props {
 }
 
 export const revalidate = false;
+// Only the 114 surahs exist; anything else (like /quran/null) is a 404
+// without touching the database.
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return Array.from({ length: 114 }, (_, i) => ({ surahId: String(i + 1) }));
@@ -20,6 +23,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props) {
   const surahNumber = parseInt(params.surahId);
+  if (isNaN(surahNumber) || surahNumber < 1 || surahNumber > 114) return {};
   const surah = await dbQuery(() =>
     db.select().from(surahs).where(eq(surahs.number, surahNumber)).limit(1)
   );

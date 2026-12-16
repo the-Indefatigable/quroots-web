@@ -1,6 +1,7 @@
 import { db, dbQuery } from '@/db';
 import { roots, nouns, particles } from '@/db/schema';
 import { asc, sql } from 'drizzle-orm';
+import { unstable_cache } from 'next/cache';
 import { RootsBrowserClient } from '@/components/roots/RootsBrowserClient';
 
 export const dynamic = 'force-dynamic';
@@ -24,8 +25,12 @@ export const metadata = {
   alternates: { canonical: '/roots' },
 };
 
-export default async function RootsPage() {
-  const [rootRows, allNouns, rootRows2, allParticles] = await Promise.all([
+// The roots, nouns and particles lists only change when the dictionary data is
+// reloaded, so cache them for a day instead of running four big queries on
+// every visit (bots hitting this page were using up database connections).
+const getBrowserData = unstable_cache(
+  async () =>
+    Promise.all([
     // Verbs: only roots with at least one form
     dbQuery(() =>
       db.select({
@@ -63,7 +68,13 @@ export default async function RootsPage() {
         frequency: particles.frequency,
       }).from(particles).orderBy(asc(particles.type), asc(particles.form))
     ),
-  ]);
+    ]),
+  ['roots-browser-data'],
+  { revalidate: 60 * 60 * 24 }
+);
+
+export default async function RootsPage() {
+  const [rootRows, allNouns, rootRows2, allParticles] = await getBrowserData();
 
   const rootMap = new Map(rootRows2.map((r) => [r.id, r.root]));
 

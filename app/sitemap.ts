@@ -2,6 +2,20 @@ import type { MetadataRoute } from 'next';
 import { db, dbQuery } from '@/db';
 import { roots, surahs } from '@/db/schema';
 import { asc } from 'drizzle-orm';
+import { unstable_cache } from 'next/cache';
+
+// Surah and root lists rarely change; cache them for a day so crawlers
+// fetching the sitemap don't open new database connections each time.
+const getSurahNumbers = unstable_cache(
+  async () => dbQuery(() => db.select({ number: surahs.number }).from(surahs).orderBy(asc(surahs.number))),
+  ['sitemap-surahs'],
+  { revalidate: 60 * 60 * 24 }
+);
+const getRootNames = unstable_cache(
+  async () => dbQuery(() => db.select({ root: roots.root }).from(roots).orderBy(asc(roots.id))),
+  ['sitemap-roots'],
+  { revalidate: 60 * 60 * 24 }
+);
 
 export const dynamic = 'force-dynamic';
 
@@ -58,9 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // All 114 surahs
-  const allSurahs = await dbQuery(() =>
-    db.select({ number: surahs.number }).from(surahs).orderBy(asc(surahs.number))
-  );
+  const allSurahs = await getSurahNumbers();
 
   const surahPages: MetadataRoute.Sitemap = allSurahs.map((s) => ({
     url: `${baseUrl}/quran/${s.number}`,
@@ -70,9 +82,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // All roots
-  const allRoots = await dbQuery(() =>
-    db.select({ root: roots.root }).from(roots).orderBy(asc(roots.id))
-  );
+  const allRoots = await getRootNames();
 
   const rootPages: MetadataRoute.Sitemap = allRoots.map((r) => ({
     url: `${baseUrl}/roots/${encodeURIComponent(r.root)}`,
