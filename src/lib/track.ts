@@ -54,6 +54,8 @@ export function touch(): Touch | null {
 }
 
 export function track(name: GrowthEvent, extra: { day?: number } = {}) {
+  // Automated browsers (crawlers, test tools) say so here; don't count them as visitors.
+  try { if (navigator.webdriver) return; } catch { /* ignore */ }
   const t = touch();
   if (!t) return;
   const body = JSON.stringify({ name, ...t, ...extra, path: location.pathname });
