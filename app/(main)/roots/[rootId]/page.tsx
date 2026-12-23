@@ -8,6 +8,8 @@ import { RootDetailClient } from '@/components/roots/RootDetailClient';
 import { QuranicOccurrences } from '@/components/roots/QuranicOccurrences';
 import Link from 'next/link';
 import { PATH } from '@/lib/salahPath';
+import { unstable_cache } from 'next/cache';
+import { getRootSummary } from '@/lib/rootSummary';
 
 interface Props {
   params: { rootId: string };
@@ -17,14 +19,9 @@ export const revalidate = false;
 
 export async function generateMetadata({ params }: Props) {
   const rootName = decodeURIComponent(params.rootId).replace(/\s/g, '');
-  const rootRow = await db
-    .select({ root: roots.root, meaning: roots.meaning, totalFreq: roots.totalFreq })
-    .from(roots)
-    .where(eq(roots.root, rootName))
-    .limit(1);
-
-  if (!rootRow[0]) return { title: 'Root Not Found' };
-  const r = rootRow[0];
+  const rootRow = await getRootSummary(rootName);
+  if (!rootRow) return { title: 'Root Not Found' };
+  const r = rootRow;
   const url = `https://quroots.com/roots/${encodeURIComponent(r.root)}`;
   // Searchers type the bare root (عوم) or ask what it means, so lead with both.
   const short = (r.meaning ?? '').split(/[;,(]/)[0].trim();
@@ -59,228 +56,250 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 
-export default async function RootDetailPage({ params }: Props) {
-  const rawName = decodeURIComponent(params.rootId);
-  // Support both spaced "ع و ذ" and unspaced "عوذ" formats
-  const rootName = rawName.replace(/\s/g, '');
-
-  // Fetch root
-  const rootRows = await dbQuery(() =>
-    db.select().from(roots).where(eq(roots.root, rootName)).limit(1)
-  );
-
-  if (!rootRows[0]) notFound();
-  const root = rootRows[0];
-
-  // Fetch forms + tenses (single query with inArray instead of N+1)
-  const formRows = await dbQuery(() =>
-    db.select().from(forms).where(eq(forms.rootId, root.id)).orderBy(asc(forms.sortOrder))
-  );
-
-  const formIds = formRows.map((f) => f.id);
-  let allTenses: (typeof tenses.$inferSelect)[] = [];
-  if (formIds.length > 0) {
-    allTenses = await dbQuery(() =>
-      db.select().from(tenses).where(inArray(tenses.formId, formIds))
+// Everything the page shows comes from the database, and it only changes when we
+// reload the Quran data. Keeping it in Vercel's data cache means a page is built
+// from the database once a week at most, and the cache survives new deploys. So a
+// slow moment at the database no longer breaks pages for visitors or crawlers.
+const loadRootPage = unstable_cache(
+  async (rootName: string) => {
+    // Fetch root
+    const rootRows = await dbQuery(() =>
+      db.select().from(roots).where(eq(roots.root, rootName)).limit(1)
     );
-  }
 
-  // Index tenses by formId
-  const tensesByForm = new Map<string, typeof allTenses>();
-  for (const t of allTenses) {
-    if (!tensesByForm.has(t.formId)) tensesByForm.set(t.formId, []);
-    tensesByForm.get(t.formId)!.push(t);
-  }
+    if (!rootRows[0]) return null;
+    const root = rootRows[0];
 
-  // Fetch related nouns
-  const nounRows = await dbQuery(() =>
-    db.select({
-      lemma: nouns.lemma,
-      type: nouns.type,
-      meaning: nouns.meaning,
-      totalFreq: nouns.totalFreq,
-    }).from(nouns).where(eq(nouns.rootId, root.id)).orderBy(asc(nouns.type))
-  );
+    // Fetch forms + tenses (single query with inArray instead of N+1)
+    const formRows = await dbQuery(() =>
+      db.select().from(forms).where(eq(forms.rootId, root.id)).orderBy(asc(forms.sortOrder))
+    );
 
-  // Fetch Quranic occurrences — just get count + first 5 ayahs
-  // quran_words stores root as spaced "ع و ذ", roots table stores unspaced "عوذ"
-  const rootSpaced = root.root.split('').join(' ');
+    const formIds = formRows.map((f) => f.id);
+    let allTenses: (typeof tenses.$inferSelect)[] = [];
+    if (formIds.length > 0) {
+      allTenses = await dbQuery(() =>
+        db.select().from(tenses).where(inArray(tenses.formId, formIds))
+      );
+    }
 
-  // Count total distinct ayahs (lightweight query)
-  const countResult = await db
-    .select({ count: sql<number>`COUNT(DISTINCT (${quranWords.surahNumber}, ${quranWords.ayahNumber}))` })
-    .from(quranWords)
-    .where(eq(quranWords.rootArabic, rootSpaced));
-  const totalAyahs = Number(countResult[0]?.count) || 0;
+    // Index tenses by formId
+    const tensesByForm = new Map<string, typeof allTenses>();
+    for (const t of allTenses) {
+      if (!tensesByForm.has(t.formId)) tensesByForm.set(t.formId, []);
+      tensesByForm.get(t.formId)!.push(t);
+    }
 
-  // Fetch only first 5 ayahs worth of words for initial render
-  const rootWordRows = totalAyahs > 0 ? await db
-    .select({
-      surahNumber: quranWords.surahNumber,
-      ayahNumber: quranWords.ayahNumber,
-      position: quranWords.position,
-      textUthmani: quranWords.textUthmani,
-    })
-    .from(quranWords)
-    .where(eq(quranWords.rootArabic, rootSpaced))
-    .orderBy(asc(quranWords.surahNumber), asc(quranWords.ayahNumber), asc(quranWords.position))
-    .limit(100) // enough to cover ~5 ayahs worth of words
-    : [];
+    // Fetch related nouns
+    const nounRows = await dbQuery(() =>
+      db.select({
+        lemma: nouns.lemma,
+        type: nouns.type,
+        meaning: nouns.meaning,
+        totalFreq: nouns.totalFreq,
+      }).from(nouns).where(eq(nouns.rootId, root.id)).orderBy(asc(nouns.type))
+    );
 
-  // Get unique ayah keys (cap at 5 for initial load)
-  const ayahKeys = new Set<string>();
-  const rootPositions = new Map<string, Set<number>>();
-  for (const w of rootWordRows) {
-    const key = `${w.surahNumber}:${w.ayahNumber}`;
-    if (!ayahKeys.has(key) && ayahKeys.size >= 5) continue; // stop at 5 unique ayahs
-    ayahKeys.add(key);
-    if (!rootPositions.has(key)) rootPositions.set(key, new Set());
-    rootPositions.get(key)!.add(w.position);
-  }
+    // Fetch Quranic occurrences — just get count + first 5 ayahs
+    // quran_words stores root as spaced "ع و ذ", roots table stores unspaced "عوذ"
+    const rootSpaced = root.root.split('').join(' ');
 
-  const ayahKeyArr = Array.from(ayahKeys);
-  const occurrences: {
-    surahNumber: number;
-    ayahNumber: number;
-    surahName: string;
-    ayahText: string;
-    translation: string;
-    words: { text: string; isRoot: boolean }[];
-  }[] = [];
+    // Count total distinct ayahs (lightweight query)
+    const countResult = await db
+      .select({ count: sql<number>`COUNT(DISTINCT (${quranWords.surahNumber}, ${quranWords.ayahNumber}))` })
+      .from(quranWords)
+      .where(eq(quranWords.rootArabic, rootSpaced));
+    const totalAyahs = Number(countResult[0]?.count) || 0;
 
-  if (ayahKeyArr.length > 0) {
-    // Parse keys to build conditions
-    const surahAyahPairs = ayahKeyArr.map((k) => {
-      const [s, a] = k.split(':');
-      return { surah: parseInt(s), ayah: parseInt(a) };
-    });
-
-    // Fetch all words for these ayahs to build highlighted text
-    const allWordsForAyahs = await db
+    // Fetch only first 5 ayahs worth of words for initial render
+    const rootWordRows = totalAyahs > 0 ? await db
       .select({
         surahNumber: quranWords.surahNumber,
         ayahNumber: quranWords.ayahNumber,
         position: quranWords.position,
         textUthmani: quranWords.textUthmani,
-        charType: quranWords.charType,
       })
       .from(quranWords)
-      .where(
-        sql`(${quranWords.surahNumber}, ${quranWords.ayahNumber}) IN (${sql.join(
-          surahAyahPairs.map((p) => sql`(${p.surah}, ${p.ayah})`),
-          sql`, `
-        )})`
-      )
-      .orderBy(asc(quranWords.surahNumber), asc(quranWords.ayahNumber), asc(quranWords.position));
+      .where(eq(quranWords.rootArabic, rootSpaced))
+      .orderBy(asc(quranWords.surahNumber), asc(quranWords.ayahNumber), asc(quranWords.position))
+      .limit(100) // enough to cover ~5 ayahs worth of words
+      : [];
 
-    // Group words by ayah
-    const wordsByAyah = new Map<string, typeof allWordsForAyahs>();
-    for (const w of allWordsForAyahs) {
+    // Get unique ayah keys (cap at 5 for initial load)
+    const ayahKeys = new Set<string>();
+    const rootPositions = new Map<string, Set<number>>();
+    for (const w of rootWordRows) {
       const key = `${w.surahNumber}:${w.ayahNumber}`;
-      if (!wordsByAyah.has(key)) wordsByAyah.set(key, []);
-      wordsByAyah.get(key)!.push(w);
+      if (!ayahKeys.has(key) && ayahKeys.size >= 5) continue; // stop at 5 unique ayahs
+      ayahKeys.add(key);
+      if (!rootPositions.has(key)) rootPositions.set(key, new Set());
+      rootPositions.get(key)!.add(w.position);
     }
 
-    // Fetch ayah texts + translations
-    const ayahRows = await db
-      .select({
-        surahNumber: ayahs.surahNumber,
-        ayahNumber: ayahs.ayahNumber,
-        textUthmani: ayahs.textUthmani,
-      })
-      .from(ayahs)
-      .where(
-        sql`(${ayahs.surahNumber}, ${ayahs.ayahNumber}) IN (${sql.join(
-          surahAyahPairs.map((p) => sql`(${p.surah}, ${p.ayah})`),
-          sql`, `
-        )})`
-      );
+    const ayahKeyArr = Array.from(ayahKeys);
+    const occurrences: {
+      surahNumber: number;
+      ayahNumber: number;
+      surahName: string;
+      ayahText: string;
+      translation: string;
+      words: { text: string; isRoot: boolean }[];
+    }[] = [];
 
-    const ayahTextMap = new Map<string, string>();
-    for (const a of ayahRows) {
-      ayahTextMap.set(`${a.surahNumber}:${a.ayahNumber}`, a.textUthmani);
-    }
-
-    // Fetch translations
-    const transRows = await db
-      .select({
-        surahNumber: translationEntries.surahNumber,
-        ayahNumber: translationEntries.ayahNumber,
-        text: translationEntries.text,
-      })
-      .from(translationEntries)
-      .where(
-        sql`(${translationEntries.surahNumber}, ${translationEntries.ayahNumber}) IN (${sql.join(
-          surahAyahPairs.map((p) => sql`(${p.surah}, ${p.ayah})`),
-          sql`, `
-        )})`
-      );
-
-    const transMap = new Map<string, string>();
-    for (const t of transRows) {
-      transMap.set(`${t.surahNumber}:${t.ayahNumber}`, t.text);
-    }
-
-    // Fetch surah names
-    const surahNums = [...new Set(surahAyahPairs.map((p) => p.surah))];
-    const surahRows = await db
-      .select({ number: surahs.number, englishName: surahs.englishName })
-      .from(surahs)
-      .where(inArray(surahs.number, surahNums));
-
-    const surahNameMap = new Map<number, string>();
-    for (const s of surahRows) {
-      surahNameMap.set(s.number, s.englishName);
-    }
-
-    // Build occurrence data
-    for (const key of ayahKeyArr) {
-      const [sStr, aStr] = key.split(':');
-      const surahNum = parseInt(sStr);
-      const ayahNum = parseInt(aStr);
-      const positions = rootPositions.get(key) || new Set();
-      const ayahWordsList = wordsByAyah.get(key) || [];
-
-      const words = ayahWordsList
-        .filter((w) => w.charType === 'word')
-        .map((w) => ({
-          text: w.textUthmani,
-          isRoot: positions.has(w.position),
-        }));
-
-      occurrences.push({
-        surahNumber: surahNum,
-        ayahNumber: ayahNum,
-        surahName: surahNameMap.get(surahNum) || `Surah ${surahNum}`,
-        ayahText: ayahTextMap.get(key) || '',
-        translation: transMap.get(key) || '',
-        words,
+    if (ayahKeyArr.length > 0) {
+      // Parse keys to build conditions
+      const surahAyahPairs = ayahKeyArr.map((k) => {
+        const [s, a] = k.split(':');
+        return { surah: parseInt(s), ayah: parseInt(a) };
       });
-    }
-  }
 
-  // Serialize forms for client
-  const formsData = formRows.map((f) => {
-    const formTenses = tensesByForm.get(f.id) || [];
+      // Fetch all words for these ayahs to build highlighted text
+      const allWordsForAyahs = await db
+        .select({
+          surahNumber: quranWords.surahNumber,
+          ayahNumber: quranWords.ayahNumber,
+          position: quranWords.position,
+          textUthmani: quranWords.textUthmani,
+          charType: quranWords.charType,
+        })
+        .from(quranWords)
+        .where(
+          sql`(${quranWords.surahNumber}, ${quranWords.ayahNumber}) IN (${sql.join(
+            surahAyahPairs.map((p) => sql`(${p.surah}, ${p.ayah})`),
+            sql`, `
+          )})`
+        )
+        .orderBy(asc(quranWords.surahNumber), asc(quranWords.ayahNumber), asc(quranWords.position));
+
+      // Group words by ayah
+      const wordsByAyah = new Map<string, typeof allWordsForAyahs>();
+      for (const w of allWordsForAyahs) {
+        const key = `${w.surahNumber}:${w.ayahNumber}`;
+        if (!wordsByAyah.has(key)) wordsByAyah.set(key, []);
+        wordsByAyah.get(key)!.push(w);
+      }
+
+      // Fetch ayah texts + translations
+      const ayahRows = await db
+        .select({
+          surahNumber: ayahs.surahNumber,
+          ayahNumber: ayahs.ayahNumber,
+          textUthmani: ayahs.textUthmani,
+        })
+        .from(ayahs)
+        .where(
+          sql`(${ayahs.surahNumber}, ${ayahs.ayahNumber}) IN (${sql.join(
+            surahAyahPairs.map((p) => sql`(${p.surah}, ${p.ayah})`),
+            sql`, `
+          )})`
+        );
+
+      const ayahTextMap = new Map<string, string>();
+      for (const a of ayahRows) {
+        ayahTextMap.set(`${a.surahNumber}:${a.ayahNumber}`, a.textUthmani);
+      }
+
+      // Fetch translations
+      const transRows = await db
+        .select({
+          surahNumber: translationEntries.surahNumber,
+          ayahNumber: translationEntries.ayahNumber,
+          text: translationEntries.text,
+        })
+        .from(translationEntries)
+        .where(
+          sql`(${translationEntries.surahNumber}, ${translationEntries.ayahNumber}) IN (${sql.join(
+            surahAyahPairs.map((p) => sql`(${p.surah}, ${p.ayah})`),
+            sql`, `
+          )})`
+        );
+
+      const transMap = new Map<string, string>();
+      for (const t of transRows) {
+        transMap.set(`${t.surahNumber}:${t.ayahNumber}`, t.text);
+      }
+
+      // Fetch surah names
+      const surahNums = [...new Set(surahAyahPairs.map((p) => p.surah))];
+      const surahRows = await db
+        .select({ number: surahs.number, englishName: surahs.englishName })
+        .from(surahs)
+        .where(inArray(surahs.number, surahNums));
+
+      const surahNameMap = new Map<number, string>();
+      for (const s of surahRows) {
+        surahNameMap.set(s.number, s.englishName);
+      }
+
+      // Build occurrence data
+      for (const key of ayahKeyArr) {
+        const [sStr, aStr] = key.split(':');
+        const surahNum = parseInt(sStr);
+        const ayahNum = parseInt(aStr);
+        const positions = rootPositions.get(key) || new Set();
+        const ayahWordsList = wordsByAyah.get(key) || [];
+
+        const words = ayahWordsList
+          .filter((w) => w.charType === 'word')
+          .map((w) => ({
+            text: w.textUthmani,
+            isRoot: positions.has(w.position),
+          }));
+
+        occurrences.push({
+          surahNumber: surahNum,
+          ayahNumber: ayahNum,
+          surahName: surahNameMap.get(surahNum) || `Surah ${surahNum}`,
+          ayahText: ayahTextMap.get(key) || '',
+          translation: transMap.get(key) || '',
+          words,
+        });
+      }
+    }
+
+    // Serialize forms for client
+    const formsData = formRows.map((f) => {
+      const formTenses = tensesByForm.get(f.id) || [];
+      return {
+        id: f.id,
+        formNumber: f.formNumber,
+        arabicPattern: f.arabicPattern,
+        meaning: f.meaning || '',
+        verbMeaning: f.verbMeaning || '',
+        semanticMeaning: f.semanticMeaning || '',
+        masdar: f.masdar || '',
+        faaeil: f.faaeil || '',
+        mafool: f.mafool || '',
+        tenses: formTenses.map((t) => ({
+          type: t.type,
+          arabicName: t.arabicName,
+          englishName: t.englishName,
+          occurrences: t.occurrences || 0,
+          conjugation: (t.conjugations as { person: string; arabic: string; transliteration: string }[]) || [],
+        })),
+      };
+    });
+
     return {
-      id: f.id,
-      formNumber: f.formNumber,
-      arabicPattern: f.arabicPattern,
-      meaning: f.meaning || '',
-      verbMeaning: f.verbMeaning || '',
-      semanticMeaning: f.semanticMeaning || '',
-      masdar: f.masdar || '',
-      faaeil: f.faaeil || '',
-      mafool: f.mafool || '',
-      tenses: formTenses.map((t) => ({
-        type: t.type,
-        arabicName: t.arabicName,
-        englishName: t.englishName,
-        occurrences: t.occurrences || 0,
-        conjugation: (t.conjugations as { person: string; arabic: string; transliteration: string }[]) || [],
-      })),
+      root: { root: root.root, meaning: root.meaning, totalFreq: root.totalFreq },
+      nounRows,
+      totalAyahs,
+      occurrences,
+      formsData,
     };
-  });
+  },
+  ['root-page-v1'],
+  { revalidate: 60 * 60 * 24 * 7 }
+);
+
+export default async function RootDetailPage({ params }: Props) {
+  const rawName = decodeURIComponent(params.rootId);
+  // Support both spaced "ع و ذ" and unspaced "عوذ" formats
+  const rootName = rawName.replace(/\s/g, '');
+
+  const data = await loadRootPage(rootName);
+  if (!data) notFound();
+  const { root, nounRows, totalAyahs, occurrences, formsData } = data;
 
   const nounTypeLabels: Record<string, string> = {
     noun: 'Noun',

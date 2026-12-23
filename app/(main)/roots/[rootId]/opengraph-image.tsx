@@ -1,7 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { db } from '@/db';
-import { roots } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { getRootSummary } from '@/lib/rootSummary';
 
 export const runtime = 'nodejs';
 export const alt = 'QuRoots — Quranic Root';
@@ -13,13 +11,7 @@ export const contentType = 'image/png';
 // here 500s. Keep text Latin; draw the ◆ with a CSS shape.
 export default async function Image({ params }: { params: { rootId: string } }) {
   const rootName = decodeURIComponent(params.rootId).replace(/\s/g, '');
-  const row = await db
-    .select({ root: roots.root, meaning: roots.meaning, totalFreq: roots.totalFreq })
-    .from(roots)
-    .where(eq(roots.root, rootName))
-    .limit(1);
-
-  const r = row[0];
+  const r = await getRootSummary(rootName);
   const meaning = r?.meaning ?? 'Quranic Root';
   const freq = r?.totalFreq ?? 0;
 
