@@ -119,7 +119,7 @@ export function confirmReminders(o: { day: number; pct: number; nextTitle: strin
     row(p('Salaam,', 16, INK), '22px 30px 0'),
     row(p(`You finished day ${day}. You now understand <b style="color:${INK}">${pct}%</b> of the root words in your salah.`), '4px 30px 0'),
     row(p(nextTitle ? `Tap below and we&rsquo;ll email you when day ${day + 1} is ready: <b style="color:${INK}">${esc(nextTitle)}</b>.` : 'Tap below to get lesson reminders.'), '0 30px 0'),
-    row(`<div style="text-align:center;padding:16px 0 8px">${button(confirmUrl, 'Yes, remind me')}</div>
+    row(`<div style="text-align:center;padding:16px 0 8px">${button(confirmUrl, nextTitle ? `Yes, remind me, and open day ${day + 1}` : 'Yes, remind me')}</div>
       <p style="margin:12px 0 0;text-align:center;font-size:13px;line-height:1.6;color:${QUIET}">Never more than one email a day. If you didn&rsquo;t ask for this, ignore it and you won&rsquo;t hear from us.</p>`, '0 30px 12px'),
   ].join('');
   return {
