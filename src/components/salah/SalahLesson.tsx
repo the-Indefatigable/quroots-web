@@ -52,18 +52,20 @@ export function SalahLesson({ day }: { day: number }) {
     return new Set((data?.day.roots ?? []).map((r) => r.root));
   }, [data]);
 
-  const quiz = useMemo(() => (data?.day.roots ?? []).map((r) => {
+  // Day 1 is the first impression, and about half the people who opened it left before the end
+  // (Dec 2026). It skips the check so it takes about two minutes; the check starts on day 2.
+  const quiz = useMemo(() => (day === 1 ? [] : data?.day.roots ?? []).map((r) => {
     const pool = shuffle([...new Set([...data!.earlierMeanings, ...data!.day.roots.map((x) => x.meaning)])].filter((m) => m && m !== r.meaning));
     return { root: r, options: shuffle([r.meaning, ...pool.slice(0, 3)]) };
-  }), [data]);
+  }), [data, day]);
 
   if (locked !== null) return <Paywall day={day} title={locked.title} offer={locked.offer} />;
   if (error) return <Centered><p style={{ color: '#A09F9B' }}>{error}</p><Link href="/salah" className="btn-primary mt-6 inline-block">Back to the path</Link></Centered>;
   if (!data) return <Centered><div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" /></Centered>;
 
   const { roots } = data.day;
-  const totalSteps = roots.length * 2 + 2;
-  const stepIndex = step.kind === 'root' ? step.i : step.kind === 'quiz' ? roots.length + step.i : step.kind === 'lines' ? roots.length * 2 : totalSteps - 1;
+  const totalSteps = roots.length + quiz.length + 2;
+  const stepIndex = step.kind === 'root' ? step.i : step.kind === 'quiz' ? roots.length + step.i : step.kind === 'lines' ? roots.length + quiz.length : totalSteps - 1;
 
   const finish = () => { complete(day); setStep({ kind: 'done' }); };
 
@@ -83,7 +85,7 @@ export function SalahLesson({ day }: { day: number }) {
             const r = roots[step.i];
             return (
               <div>
-                <p className="text-sm mb-2" style={{ color: '#9A9893' }}>New root {step.i + 1} of {roots.length} · first met in {r.firstIn}</p>
+                <p className="text-sm mb-2" style={{ color: '#9A9893' }}>New root {step.i + 1} of {roots.length} · first met in {r.firstIn}{day === 1 && step.i === 0 ? ' · about 2 minutes today' : ''}</p>
                 <p className="font-arabic text-center my-8" style={{ fontSize: 'clamp(4rem, 14vw, 6.5rem)', color: GOLD, lineHeight: 1.1 }} dir="rtl" lang="ar">{r.letters}</p>
                 <p className="font-heading text-3xl text-center mb-1" style={{ color: '#F0E8D8' }}>{r.meaning}</p>
                 <p className="text-center text-sm mb-10" style={{ color: '#9A9893' }}>{r.quranCount.toLocaleString()} words across the Quran grow from this root</p>
@@ -96,7 +98,7 @@ export function SalahLesson({ day }: { day: number }) {
                     </div>
                   ))}
                 </div>
-                <button className="btn-primary w-full" onClick={() => setStep(step.i + 1 < roots.length ? { kind: 'root', i: step.i + 1 } : { kind: 'quiz', i: 0 })}>Next</button>
+                <button className="btn-primary w-full" onClick={() => setStep(step.i + 1 < roots.length ? { kind: 'root', i: step.i + 1 } : quiz.length ? { kind: 'quiz', i: 0 } : { kind: 'lines' })}>Next</button>
               </div>
             );
           })()}
