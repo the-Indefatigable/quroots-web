@@ -274,9 +274,6 @@ export default async function SurahPage({ params }: Props) {
             <p className="text-sm mt-1" style={{ color: '#8F8D88' }}>
               {surah.versesCount} Ayahs
             </p>
-            <Link href="/salah" className="inline-block text-[13px] mt-2 py-1 underline-offset-4 hover:underline" style={{ color: '#D4A246' }}>
-              Understand your salah in 30 days →
-            </Link>
           </div>
 
           {nextSurah ? (
@@ -318,6 +315,19 @@ export default async function SurahPage({ params }: Props) {
           </div>
         )}
       </div>
+
+      {/* Most visitors land on a surah page and leave before the card at the bottom (Dec 2026:
+          about half of real visitors landed here, and few reached the salah path). So invite them
+          up front, in one line, before the first ayah. */}
+      <Link href="/salah" className="group flex items-center gap-3 rounded-2xl px-4 py-3 mb-8 text-left transition-colors hover:bg-white/[0.03]"
+        style={{ background: 'linear-gradient(180deg, rgba(212,162,70,.10), rgba(212,162,70,.03))', border: '1px solid rgba(212,162,70,.28)' }}>
+        <span className="flex-1 min-w-0 text-[14px] sm:text-[15px] leading-snug" style={{ color: '#CFC9BD' }}>
+          {surahNumber === 1 || PATH.surahs.some((s) => s.number === surahNumber)
+            ? <><b style={{ color: '#F0E8D8' }}>You recite {surah.englishName} in your salah.</b> Learn what every word means, a few minutes a day.</>
+            : <><b style={{ color: '#F0E8D8' }}>Do you pray?</b> Understand every word of your salah in 30 days, starting with Al-Fatiha.</>}
+        </span>
+        <span className="shrink-0 text-[14px] font-semibold whitespace-nowrap" style={{ color: '#D4A246' }}>Start free →</span>
+      </Link>
 
       {/* Reader */}
       <SurahReaderClient
