@@ -9,6 +9,8 @@ const GOLD = '#D4A246';
 // Shown word for word: this is what email_consents records as the reminders consent.
 const CONSENT = 'Lesson reminders: a short email on days your next salah lesson is waiting. Never more than one a day. Unsubscribe any time.';
 
+const backFromGoogle = () => new URLSearchParams(window.location.search).get('remind') === '1';
+
 /**
  * At the end of a lesson: "Want day N tomorrow?" One field, one button. Signed in, reminders
  * start at once; otherwise we send one confirmation email and nothing more until it's tapped.
@@ -28,7 +30,7 @@ export function RemindCard({ day }: { day: number }) {
   const autoSent = useRef(false);
 
   useEffect(() => {
-    fetch('/api/salah/remind').then((r) => r.json()).then((d) => setState(d.on ? 'hidden' : 'ask')).catch(() => setState('ask'));
+    fetch('/api/salah/remind').then((r) => r.json()).then((d) => setState(!d.on ? 'ask' : backFromGoogle() ? 'on' : 'hidden')).catch(() => setState('ask'));
     fetch('/api/auth/session').then((r) => r.json()).then((s) => setSignedIn(!!s?.user)).catch(() => {}).finally(() => setSessionKnown(true));
   }, []);
 

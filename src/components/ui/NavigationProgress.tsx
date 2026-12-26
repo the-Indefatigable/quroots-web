@@ -49,6 +49,9 @@ export function NavigationProgress() {
       if (anchor.target === '_blank') return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
+      // Files such as the calendar reminder download without leaving the page, so the bar would never finish.
+      if (href.startsWith('/api/')) return;
+
       const currentPath = pathname + searchParams.toString();
       // Normalize the href for comparison
       const url = new URL(href, window.location.origin);

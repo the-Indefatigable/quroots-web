@@ -44,7 +44,13 @@ export function SalahLesson({ day }: { day: number }) {
       const d = await unpack(r).catch(() => ({}));
       if (r.status === 402) setLocked({ title: d.title || '', offer: d.offer });
       else if (!r.ok) setError(d.error || 'Could not load this day.');
-      else { setData(d); setStep(d.day.roots.length ? { kind: 'root', i: 0 } : { kind: 'lines' }); }
+      else {
+        setData(d);
+        // Back from "Continue with Google" on the last screen: open there again, because the
+        // reminder card that saves the request only exists on it.
+        const back = new URLSearchParams(window.location.search).get('remind') === '1';
+        setStep(back ? { kind: 'done' } : d.day.roots.length ? { kind: 'root', i: 0 } : { kind: 'lines' });
+      }
     }).catch(() => setError('Could not load this day. Check your connection.'));
   }, [day]);
 

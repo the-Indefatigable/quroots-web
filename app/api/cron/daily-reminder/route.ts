@@ -9,7 +9,13 @@ import { sendMail } from '@/lib/email';
 import { dayReminder, pathOfferReminder, streakReminder } from '@/lib/emails';
 import { PATH, PATH_ORDER_PREFIX, PATH_PRICE_CENTS, pathProgressByUser, previewLine } from '@/lib/salahPath';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+// The reminder promises "tomorrow". Runs are once a day at 15:00 UTC, so waiting a full 24 hours
+// made everyone who finished later in the day wait two. From 8 hours, an evening lesson is
+// followed up at the next run; the window is 48 hours wide, so it is still at most two emails.
+const QUIET_FROM = 8 * HOUR;
+const QUIET_UNTIL = QUIET_FROM + 2 * DAY;
 
 // GET /api/cron/daily-reminder: at most one email a day, only to people who said yes to lesson
 // reminders (reminders_opt_in). Salah path learners who paused for a day or two get their next
@@ -38,8 +44,8 @@ export async function GET(req: NextRequest) {
       const firstName = (u.name ?? 'friend').split(' ')[0];
       const paid = !!u.order?.startsWith(PATH_ORDER_PREFIX);
       const pr = progress.get(u.id);
-      const quietDays = pr ? Math.floor((now - pr.lastAt.getTime()) / DAY) : null;
-      if (pr && pr.day < 30 && quietDays !== null && quietDays >= 1 && quietDays <= 2) {
+      const quiet = pr ? now - pr.lastAt.getTime() : 0;
+      if (pr && pr.day < 30 && quiet >= QUIET_FROM && quiet < QUIET_UNTIL) {
         const pctNow = PATH.days.find((d) => d.day === pr.day)?.pctSalah ?? 0;
         const next = PATH.days.find((d) => d.day === pr.day + 1)!;
         const e = !next.free && !paid
