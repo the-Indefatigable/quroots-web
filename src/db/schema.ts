@@ -702,3 +702,17 @@ export const emailConsents = pgTable('email_consents', {
 }, (table) => [
   index('email_consents_user_idx').on(table.userId),
 ]);
+
+// ── Answers to "What do you find hard about salah?" ──────────
+/**
+ * One row per answer to the question at the end of a salah day (SalahQuestion.tsx). A null
+ * answer means they tapped "Nothing is hard for me". Deliberately holds no visitor id, account,
+ * email or exact time, so an answer can't be traced back through growth_events.
+ * Row-level security is on and the public API roles have no access (drizzle/0004).
+ */
+export const salahAnswers = pgTable('salah_answers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  day: smallint('day').notNull(),
+  answer: text('answer'),
+  createdOn: date('created_on').defaultNow().notNull(),
+});
