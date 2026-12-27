@@ -744,6 +744,9 @@ export function AudioPlayer({
   if (expanded) {
     return createPortal(
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Audio player"
         className="fixed inset-0 z-50 flex flex-col overflow-hidden animate-slide-up"
         style={{ background: G.bg }}
       >

@@ -54,6 +54,8 @@ export function WordPopover({ word, anchorElement, onClose }: Props) {
       {/* Centered in visual viewport on all devices */}
       <div
         ref={popoverRef}
+        role="dialog"
+        aria-label="Word meaning"
         className="absolute z-[101] left-1/2 w-[280px] sm:w-72"
         style={{ top: `${topPx}px`, transform: 'translate(-50%, -50%)' }}
       >
