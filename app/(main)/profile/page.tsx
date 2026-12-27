@@ -1,7 +1,7 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -18,9 +18,14 @@ const grammarArticles = [
 ];
 
 export default function ProfilePage() {
-  const router = useRouter();
   const { user, isLoading, logout, setShowLoginModal } = useAuthStore();
   const { bookmarks } = useAppStore();
+  const [signOutState, setSignOutState] = useState<'idle' | 'busy' | 'failed'>('idle');
+
+  const handleSignOut = async () => {
+    setSignOutState('busy');
+    if (!(await logout())) setSignOutState('failed');
+  };
 
   if (isLoading) {
     return (
@@ -216,11 +221,17 @@ export default function ProfilePage() {
         transition={{ delay: 0.35, duration: 0.3 }}
       >
         <button
-          onClick={() => { logout(); router.push('/'); }}
+          onClick={handleSignOut}
+          disabled={signOutState === 'busy'}
           className="w-full py-3 text-sm text-text-tertiary hover:text-wrong transition-colors rounded-xl"
         >
-          Sign out
+          {signOutState === 'busy' ? 'Signing out…' : 'Sign out'}
         </button>
+        {signOutState === 'failed' && (
+          <p role="alert" className="text-sm text-wrong text-center pb-3">
+            You are still signed in. Please wait a minute and try again.
+          </p>
+        )}
       </motion.div>
     </div>
   );
