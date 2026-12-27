@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-const UPDATED = '27 July 2026';
+const UPDATED = '27 December 2026';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -51,6 +51,11 @@ export default function PrivacyPage() {
         <p>
           <strong className="text-text">If you post or write in:</strong> messages you send in the
           community chat and any feedback you submit, along with the account that sent them.
+        </p>
+        <p>
+          <strong className="text-text">If you answer the question at the end of a salah day:</strong>{' '}
+          what you wrote, which day you were on, and the date. We save it without your name, email,
+          account or browser id, so it is not linked to you. Only QuRoots reads it.
         </p>
         <p>
           <strong className="text-text">If you subscribe to the weekly digest:</strong> your email

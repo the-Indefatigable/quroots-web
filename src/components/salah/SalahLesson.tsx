@@ -7,6 +7,7 @@ import { useSalahProgress } from './useSalahProgress';
 import { OfferStrip, PathOffer, type Offer } from './PathOffer';
 import { RemindCard } from './RemindCard';
 import { CalendarReminder } from './CalendarReminder';
+import { SalahQuestion } from './SalahQuestion';
 import { unpack } from '@/lib/wire';
 import { track } from '@/lib/track';
 import { ChatRoom } from '@/components/community/ChatRoom';
@@ -227,10 +228,12 @@ function Done({ day, pct, score, quizLen, offer }: { day: number; pct: number; s
       )}
       {day < 30 && !(day === 7 && offer) && <div><CalendarReminder next={day + 1} /></div>}
       {day < 30 && !(day === 7 && offer) && <RemindCard day={day} />}
+      {!(day === 7 && offer) && <SalahQuestion day={day} />}
       {day < 7 && offer && <OfferStrip offer={offer} quiet returnTo={`/salah/${day}`} />}
       {day === 7 && offer && (
         <button onClick={share} className="mt-6 text-sm underline underline-offset-4" style={{ color: '#A09F9B' }}>Share Al-Fatiha with a friend</button>
       )}
+      {day === 7 && offer && <SalahQuestion day={day} />}
     </div>
   );
 }
