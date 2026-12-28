@@ -7,12 +7,27 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 // A centered, once-per-day invitation for signed-out visitors to create a free
 // account. Shown after a short browse, dismissible with the ✕, and never shown
-// again the same calendar day.
+// again the same calendar day. It waits while someone is typing or has another
+// box open, and counts as shown once they open the sign-in box themselves.
 const SEEN_KEY = 'signup_modal_seen_on';
 const SHOW_DELAY_MS = 12_000;
 
 function today() {
   return new Date().toISOString().slice(0, 10); // YYYY-MM-DD (local-ish, stable per day)
+}
+
+function markSeen() {
+  try { localStorage.setItem(SEEN_KEY, today()); } catch { /* ignore */ }
+}
+
+function seenToday() {
+  try { return localStorage.getItem(SEEN_KEY) === today(); } catch { return false; }
+}
+
+/** True while the visitor is in a text field or menu, or has another box open (a closed phone menu is inert). */
+function isBusy() {
+  return !!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')
+    || !!document.querySelector('[role="dialog"]:not([inert])');
 }
 
 const BENEFITS = [
@@ -28,21 +43,22 @@ export function SignupModal() {
 
   useEffect(() => {
     if (isLoading || user) return; // signed-in users never see it
+    // Opening the sign-in box is what this invitation asks for, so get out of the way for the day.
+    if (showLoginModal) { setVisible(false); markSeen(); return; }
     // Never interrupt a lesson, the salah path or someone choosing a gift; those pages ask at the right moment themselves.
     if (pathname?.startsWith('/lesson') || pathname?.startsWith('/quiz/') || pathname?.startsWith('/salah') || pathname?.startsWith('/gift') || pathname === '/quiz') return;
-    try {
-      if (localStorage.getItem(SEEN_KEY) === today()) return; // already shown today
-    } catch { /* ignore */ }
+    if (seenToday()) return;
 
-    const t = setTimeout(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const showWhenFree = () => {
+      if (seenToday()) return; // shown in another tab meanwhile
+      if (isBusy()) { t = setTimeout(showWhenFree, SHOW_DELAY_MS); return; }
       setVisible(true);
-      try { localStorage.setItem(SEEN_KEY, today()); } catch { /* ignore */ }
-    }, SHOW_DELAY_MS);
+      markSeen();
+    };
+    t = setTimeout(showWhenFree, SHOW_DELAY_MS);
     return () => clearTimeout(t);
-  }, [user, isLoading, pathname]);
-
-  // If they open the login modal from elsewhere, get out of the way.
-  useEffect(() => { if (showLoginModal) setVisible(false); }, [showLoginModal]);
+  }, [user, isLoading, pathname, showLoginModal]);
 
   const close = () => setVisible(false);
   const createAccount = () => {
