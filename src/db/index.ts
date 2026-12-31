@@ -16,6 +16,13 @@ const client = postgres(connectionString ?? 'postgres://build:build@localhost:54
   // once. A big pool per instance used up Supabase's pooler connections and made
   // pages time out (ECHECKOUTTIMEOUT). A small pool per instance is enough.
   max: isBuildTime ? 1 : 3,
+  // Finish one query before sending the next on the same connection. By default the
+  // driver sends queries early when every connection is busy, and Supabase's pooler can
+  // then drop the second one: the page waits until the 300 second limit, and the
+  // connection's leftover state fails somebody else's query later ("canceling statement
+  // due to statement timeout"). 0 turns that off; 1 would still send one query early.
+  // (Spread because the driver's types leave this option out.)
+  ...{ max_pipeline: 0 },
   idle_timeout: 30,
   connect_timeout: 10,
   max_lifetime: 60 * 10,
